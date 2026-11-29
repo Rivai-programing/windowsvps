@@ -2,12 +2,12 @@ FROM --platform=linux/amd64 ubuntu:22.04
 
 ENV DEBIAN_FRONTEND=noninteractive
 ENV TZ=Asia/Jakarta
-ENV VNC_PASSWORD=password123
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     xfce4 \
     xfce4-goodies \
     tigervnc-standalone-server \
+    tigervnc-common \
     novnc \
     websockify \
     dbus-x11 \
@@ -29,22 +29,22 @@ RUN touch /root/.Xauthority && \
     mkdir -p /root/.vnc
 
 RUN printf '#!/bin/bash\n\
-xrdb $HOME/.Xresources\n\
-startxfce4 &\n' > /root/.vnc/xstartup && \
+unset SESSION_MANAGER\n\
+unset DBUS_SESSION_BUS_ADDRESS\n\
+exec dbus-launch --exit-with-session startxfce4\n' > /root/.vnc/xstartup && \
     chmod +x /root/.vnc/xstartup
 
 EXPOSE 6080
 
 CMD bash -c '\
     rm -f /tmp/.X1-lock /tmp/.X11-unix/X1 && \
-    echo "$VNC_PASSWORD" | vncpasswd -f > /root/.vnc/passwd && \
-    chmod 600 /root/.vnc/passwd && \
     vncserver :1 \
         -localhost yes \
+        -SecurityTypes None \
         -geometry 1024x768 \
         -depth 24 && \
-    websockify \
+    exec websockify \
         --web /usr/share/novnc/ \
-        ${PORT:-6080} \
+        0.0.0.0:${PORT:-6080} \
         localhost:5901 \
 '
