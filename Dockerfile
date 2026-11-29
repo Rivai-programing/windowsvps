@@ -25,38 +25,34 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     openssl \
     && rm -rf /var/lib/apt/lists/*
 
-RUN touch /root/.Xauthority
-
-RUN mkdir -p /root/.vnc
+RUN touch /root/.Xauthority && \
+    mkdir -p /root/.vnc
 
 RUN printf '#!/bin/bash\n\
 xrdb $HOME/.Xresources\n\
-startxfce4 &\n' > /root/.vnc/xstartup
+startxfce4 &\n' > /root/.vnc/xstartup && \
+    chmod +x /root/.vnc/xstartup
 
-RUN chmod +x /root/.vnc/xstartup
-
-EXPOSE 5901
 EXPOSE 6080
 
 CMD bash -c '\
-vncserver :1 \
-    -localhost no \
-    -SecurityTypes None \
-    -geometry 1024x768 \
-    -depth 24 \
-    && \
-openssl req \
-    -new \
-    -subj "/C=ID" \
-    -x509 \
-    -days 365 \
-    -nodes \
-    -out /root/self.pem \
-    -keyout /root/self.pem \
-    && \
-websockify \
-    --web /usr/share/novnc/ \
-    6080 \
-    localhost:5901 \
-    --cert /root/self.pem \
+    rm -f /tmp/.X1-lock /tmp/.X11-unix/X1 && \
+    vncserver :1 \
+        -localhost yes \
+        -SecurityTypes None \
+        -geometry 1024x768 \
+        -depth 24 && \
+    openssl req \
+        -new \
+        -subj "/C=ID" \
+        -x509 \
+        -days 365 \
+        -nodes \
+        -out /root/self.pem \
+        -keyout /root/self.pem && \
+    websockify \
+        --web /usr/share/novnc/ \
+        6080 \
+        localhost:5901 \
+        --cert /root/self.pem \
 '
