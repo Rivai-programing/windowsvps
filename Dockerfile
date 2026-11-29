@@ -2,6 +2,7 @@ FROM --platform=linux/amd64 ubuntu:22.04
 
 ENV DEBIAN_FRONTEND=noninteractive
 ENV TZ=Asia/Jakarta
+ENV VNC_PASSWORD=password123
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     xfce4 \
@@ -22,7 +23,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     git \
     tzdata \
     firefox \
-    openssl \
     && rm -rf /var/lib/apt/lists/*
 
 RUN touch /root/.Xauthority && \
@@ -37,22 +37,14 @@ EXPOSE 6080
 
 CMD bash -c '\
     rm -f /tmp/.X1-lock /tmp/.X11-unix/X1 && \
+    echo "$VNC_PASSWORD" | vncpasswd -f > /root/.vnc/passwd && \
+    chmod 600 /root/.vnc/passwd && \
     vncserver :1 \
         -localhost yes \
-        -SecurityTypes None \
         -geometry 1024x768 \
         -depth 24 && \
-    openssl req \
-        -new \
-        -subj "/C=ID" \
-        -x509 \
-        -days 365 \
-        -nodes \
-        -out /root/self.pem \
-        -keyout /root/self.pem && \
     websockify \
         --web /usr/share/novnc/ \
-        6080 \
+        ${PORT:-6080} \
         localhost:5901 \
-        --cert /root/self.pem \
 '
